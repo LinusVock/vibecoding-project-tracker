@@ -2,12 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
+import { getDueState } from './dueStatus.js';
 
 /**
  * Prompt Relay — Vibecoding Project Tracker.
  *
  * Upcoming build milestones:
- *   - M8  due-tint      : color cards by due date (uses DESIGN.md §2 due-state colors).
  *   - M9  task-context  : a curated Context briefing field on the modal.
  *   - M10 copy-context  : a button that copies the task and context as a briefing.
  *   - M11 project-deliverables : the Anchor Board above the Kanban.
@@ -40,6 +40,13 @@ const STAGE_HEADER_COLORS = {
   'in-progress': 'bg-brand-accent',
   review: 'bg-stage-review',
   done: 'bg-stage-done',
+};
+
+const DUE_APPEARANCE = {
+  safe: { label: 'Scheduled', surface: 'bg-due-safe', ink: 'text-emerald-950' },
+  warning: { label: 'Due soon', surface: 'bg-due-warning', ink: 'text-amber-950' },
+  overdue: { label: 'Overdue', surface: 'bg-due-overdue', ink: 'text-red-900' },
+  neutral: { label: 'Done', surface: 'bg-due-neutral', ink: 'text-text-muted' },
 };
 
 // Matches the project owner and AI teammate listed in PRD §8.
@@ -122,16 +129,20 @@ export function useLocalStorage(key, initialValue) {
   return [value, setValue];
 }
 
-function TaskCard({ task, onEdit, onHandoff }) {
+function TaskCard({ task, now, onEdit, onHandoff }) {
   const initials = task.assignee.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
   const avatarColor = task.assignee === TEAM[0] ? 'bg-brand-accent' : 'bg-brand-primary text-white';
+  const due = DUE_APPEARANCE[getDueState(task, now)];
 
   return (
-    <article className="relative flex min-h-[11rem] flex-col border-2 border-text-primary bg-surface-card shadow-[4px_4px_0] shadow-text-primary hover:border-brand-primary hover:shadow-brand-primary focus-within:border-brand-primary focus-within:shadow-brand-primary">
+    <article className={`relative flex min-h-[11rem] flex-col border-2 border-text-primary shadow-[4px_4px_0] shadow-text-primary hover:border-brand-primary hover:shadow-brand-primary focus-within:border-brand-primary focus-within:shadow-brand-primary ${due?.surface ?? 'bg-surface-card'}`}>
       <div className={`h-1.5 bg-current ${TASK_TYPES[task.type].color}`} aria-hidden="true" />
       <div className="flex-1 space-y-2 px-4 pb-4 pt-3">
-        <div className="flex justify-end">
-          <TaskTypeLabel type={task.type} />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {due && <span className={`font-mono text-[11px] font-semibold uppercase ${due.ink}`}>{due.label}</span>}
+          <span className="ml-auto inline-flex border border-text-primary/25 bg-surface-card px-1.5 py-0.5">
+            <TaskTypeLabel type={task.type} />
+          </span>
         </div>
         <h4 className="break-words font-heading text-2xl font-bold leading-none">
           <button type="button" onClick={() => onEdit(task)} className="w-full break-words text-left after:absolute after:inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary">
@@ -151,7 +162,7 @@ function TaskCard({ task, onEdit, onHandoff }) {
             </span>
           </div>
           {task.dueDate && (
-            <time dateTime={task.dueDate} className="ml-auto border border-text-primary px-1.5 py-0.5 font-mono uppercase">
+            <time dateTime={task.dueDate} className="ml-auto border border-text-primary bg-surface-card px-1.5 py-0.5 font-mono uppercase">
               {shortDate.format(new Date(task.dueDate))}
             </time>
           )}
@@ -170,7 +181,7 @@ function TaskCard({ task, onEdit, onHandoff }) {
   );
 }
 
-function BoardColumn({ stage, tasks, onEdit, onHandoff }) {
+function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
   const headingId = `stage-${stage.id}`;
 
   return (
@@ -184,7 +195,7 @@ function BoardColumn({ stage, tasks, onEdit, onHandoff }) {
         </span>
       </div>
       <div className="grid content-start gap-4 bg-[radial-gradient(#19181724_1px,transparent_1px)] bg-[size:12px_12px] p-3 pr-4 lg:min-h-[18rem] xl:p-4 xl:pr-5">
-        {tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEdit} onHandoff={onHandoff} />)}
+        {tasks.map((task) => <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} />)}
         {tasks.length === 0 && (
           <p className="border-2 border-dashed border-text-muted bg-surface-card px-4 py-7 text-center text-sm text-text-muted">
             No tasks here yet.
@@ -199,8 +210,19 @@ export default function App() {
   const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [editor, setEditor] = useState(null);
   const [handoffNotice, setHandoffNotice] = useState(null);
+  const [now, setNow] = useState(Date.now);
   const addTaskButtonRef = useRef(null);
   const completedTasks = tasks.filter((task) => task.status === 'done').length;
+
+  useEffect(() => {
+    const refreshClock = () => setNow(Date.now());
+    const timer = window.setInterval(refreshClock, 30_000);
+    window.addEventListener('focus', refreshClock);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshClock);
+    };
+  }, []);
 
   useEffect(() => {
     if (!handoffNotice) return;
@@ -280,6 +302,7 @@ export default function App() {
               key={stage.id}
               stage={stage}
               tasks={tasks.filter((task) => task.status === stage.id)}
+              now={now}
               onEdit={(task) => setEditor({ task })}
               onHandoff={handOffTask}
             />

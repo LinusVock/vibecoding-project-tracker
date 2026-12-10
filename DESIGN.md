@@ -50,12 +50,12 @@ The palette is defined in `tailwind.config.js`. Use Tailwind utilities such as `
 
 | Token | Hex | When used |
 |---|---|---|
-| `due-safe` | `#D8E9D1` | Soft green date badge more than two days out |
-| `due-warning` | `#F9E4A4` | Amber date badge less than 24 hours out |
-| `due-overdue` | `#F4CEC8` | Coral date badge when past due |
-| `due-neutral` | `#E8E3DB` | Stone date badge for Done tasks regardless of due date |
+| `due-safe` | `#D8E9D1` | Soft green card with a Scheduled label more than 48 hours out |
+| `due-warning` | `#F9E4A4` | Amber card with a Due soon label in the final 24 hours |
+| `due-overdue` | `#F4CEC8` | Coral card with an Overdue label once the deadline passes |
+| `due-neutral` | `#E8E3DB` | Stone card with a Done label regardless of due date |
 
-Use dark ink and a date or short status label on each due-date badge. Use the card surface for dates between the safe and warning thresholds.
+Treat the due date as the end of that day in the browser's time zone. Use the base card surface for undated, unfinished tasks and for deadlines between the safe and warning thresholds.
 
 ## 3. Typography
 
