@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 
 const fieldClass = 'w-full min-w-0 border-2 border-text-primary bg-surface-card px-3 py-2 text-sm font-normal text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary';
 const secondaryButtonClass = 'border-2 border-text-primary bg-surface-card px-3 py-2 text-sm font-semibold hover:bg-surface-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary';
@@ -76,13 +77,19 @@ export default function TaskDialog({ task, stages, team, onClose, onSave, onDele
             <textarea name="description" rows={3} defaultValue={task?.description ?? ''} className={fieldClass} />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-semibold">
-              Type
-              <select name="type" defaultValue={task?.type ?? 'feature'} className={fieldClass}>
-                <option value="feature">Feature</option>
-                <option value="bug">Bug</option>
-              </select>
-            </label>
+            <fieldset className="min-w-0">
+              <legend className="text-sm font-semibold">Type</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {Object.entries(TASK_TYPES).map(([type, { color }]) => (
+                  <label key={type} className="cursor-pointer">
+                    <input type="radio" name="type" value={type} defaultChecked={type === (task?.type ?? 'feature')} className="peer sr-only" />
+                    <span className={`flex min-h-10 items-center justify-center gap-1.5 border-2 border-text-muted/50 bg-surface-card px-1.5 peer-checked:border-current peer-checked:bg-surface-page peer-checked:shadow-[2px_2px_0] peer-checked:shadow-current peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-primary ${color}`}>
+                      <TaskTypeLabel type={type} />
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label className="grid gap-1.5 text-sm font-semibold">
               Status
               <select name="status" defaultValue={task?.status ?? stages[0].id} className={fieldClass}>

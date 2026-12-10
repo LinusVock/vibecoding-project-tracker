@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import TaskDialog from './TaskDialog.jsx';
+import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 
 /**
  * Prompt Relay — Vibecoding Project Tracker.
  *
  * Upcoming build milestones:
- *   - M6  tag-style     : feature vs. bug color coding (uses DESIGN.md §2 colors).
  *   - M7  task-owner    : assignee badge (you or an AI teammate) + "Hand off to..." dropdown.
  *   - M8  due-tint      : color cards by due date (uses DESIGN.md §2 due-state colors).
  *   - M9  task-context  : a curated Context briefing field on the modal.
@@ -125,7 +125,11 @@ export function useLocalStorage(key, initialValue) {
 function TaskCard({ task, onEdit }) {
   return (
     <article className="relative flex min-h-[11rem] flex-col border-2 border-text-primary bg-surface-card shadow-[4px_4px_0] shadow-text-primary hover:border-brand-primary hover:shadow-brand-primary focus-within:border-brand-primary focus-within:shadow-brand-primary">
-      <div className="flex-1 space-y-2 p-4">
+      <div className={`h-1.5 bg-current ${TASK_TYPES[task.type].color}`} aria-hidden="true" />
+      <div className="flex-1 space-y-2 px-4 pb-4 pt-3">
+        <div className="flex justify-end">
+          <TaskTypeLabel type={task.type} />
+        </div>
         <h4 className="break-words font-heading text-2xl font-bold leading-none">
           <button type="button" onClick={() => onEdit(task)} className="w-full break-words text-left after:absolute after:inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary">
             {task.title}
