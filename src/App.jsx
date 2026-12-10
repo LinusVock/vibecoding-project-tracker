@@ -9,7 +9,6 @@ import { getDueState } from './dueStatus.js';
  * Prompt Relay — Vibecoding Project Tracker.
  *
  * Upcoming build milestones:
- *   - M9  task-context  : a curated Context briefing field on the modal.
  *   - M10 copy-context  : a button that copies the task and context as a briefing.
  *   - M11 project-deliverables : the Anchor Board above the Kanban.
  *   - M12 secret-sauce  : the one open-ended thing that makes your tracker yours.
@@ -25,6 +24,9 @@ import { getDueState } from './dueStatus.js';
  * @property {string} assignee
  * @property {string|null} dueDate     ISO 'YYYY-MM-DD'
  * @property {string} createdDate      ISO 'YYYY-MM-DD'
+ * @property {string} [context]        Markdown briefing
+ * @property {string|null} [contextTool]
+ * @property {string|null} [contextUpdatedAt] ISO timestamp for the last briefing change
  */
 
 // The four columns of the board, in render order.
@@ -231,13 +233,20 @@ export default function App() {
   }, [handoffNotice]);
 
   function saveTask(fields) {
-    if (editor.task) {
-      const { id } = editor.task;
-      setTasks((current) => current.map((task) => task.id === id ? { ...task, ...fields } : task));
+    const previous = editor.task;
+    const contextChanged = fields.context !== (previous?.context ?? '');
+    const details = {
+      ...fields,
+      contextUpdatedAt: contextChanged ? new Date().toISOString() : (previous?.contextUpdatedAt ?? null),
+    };
+
+    if (previous) {
+      const { id } = previous;
+      setTasks((current) => current.map((task) => task.id === id ? { ...task, ...details } : task));
     } else {
       const today = new Date();
       const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60_000);
-      const task = { ...fields, id: crypto.randomUUID(), createdDate: localDate.toISOString().slice(0, 10) };
+      const task = { ...details, id: crypto.randomUUID(), createdDate: localDate.toISOString().slice(0, 10) };
       setTasks((current) => [...current, task]);
     }
     setEditor(null);
@@ -320,6 +329,7 @@ export default function App() {
       {editor && (
         <TaskDialog
           task={editor.task}
+          now={now}
           stages={STAGES}
           team={TEAM}
           onClose={() => setEditor(null)}

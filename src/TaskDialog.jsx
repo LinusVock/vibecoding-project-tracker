@@ -6,7 +6,23 @@ const fieldClass = 'w-full min-w-0 border-2 border-text-primary bg-surface-card 
 const secondaryButtonClass = 'border-2 border-text-primary bg-surface-card px-3 py-2 text-sm font-semibold hover:bg-surface-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary';
 const primaryButtonClass = 'border-2 border-text-primary bg-brand-primary px-4 py-2 text-sm font-semibold text-white shadow-[3px_3px_0] shadow-text-primary hover:bg-brand-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary';
 
-export default function TaskDialog({ task, stages, team, onClose, onSave, onDelete }) {
+const contextToolOptions = [
+  { value: '', label: 'None selected' },
+  ...['Claude', 'ChatGPT', 'Cursor', 'Lovable', 'Replit', 'Other'].map((tool) => ({ value: tool, label: tool })),
+];
+const contextTemplate = '## Background\n\n## Constraints\n\n## Tried so far\n\n## Pick up';
+const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' });
+
+function formatContextAge(timestamp, now) {
+  const minutes = Math.floor((now - Date.parse(timestamp)) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return relativeTime.format(-minutes, 'minute');
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return relativeTime.format(-hours, 'hour');
+  return relativeTime.format(-Math.floor(hours / 24), 'day');
+}
+
+export default function TaskDialog({ task, now, stages, team, onClose, onSave, onDelete }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const dialogRef = useRef(null);
   const titleRef = useRef(null);
@@ -48,6 +64,8 @@ export default function TaskDialog({ task, stages, team, onClose, onSave, onDele
       status: values.get('status'),
       assignee: values.get('assignee'),
       dueDate: values.get('dueDate') || null,
+      context: values.get('context'),
+      contextTool: values.get('contextTool') || null,
     });
   }
 
@@ -56,7 +74,7 @@ export default function TaskDialog({ task, stages, team, onClose, onSave, onDele
       ref={dialogRef}
       aria-labelledby="task-dialog-title"
       onCancel={handleCancel}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-11/12 max-w-xl overflow-y-auto border-[3px] border-text-primary bg-surface-card font-sans text-text-primary shadow-[7px_7px_0] shadow-text-primary backdrop:bg-text-primary/60"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-11/12 max-w-xl overflow-y-auto scroll-pb-24 border-[3px] border-text-primary bg-surface-card font-sans text-text-primary shadow-[7px_7px_0] shadow-text-primary backdrop:bg-text-primary/60"
     >
       <header className="flex items-center justify-between gap-3 border-b-2 border-text-primary bg-brand-accent px-5 py-3 sm:px-6">
         <h2 id="task-dialog-title" className="font-heading text-3xl font-bold uppercase">
@@ -103,8 +121,31 @@ export default function TaskDialog({ task, stages, team, onClose, onSave, onDele
               Created <time dateTime={task.createdDate}>{task.createdDate}</time>
             </p>
           )}
+          <section aria-labelledby="task-context-label" className="grid min-w-0 gap-3 border-t-2 border-text-primary pt-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <label id="task-context-label" htmlFor="task-context" className="font-heading text-2xl font-bold uppercase leading-none">
+                Context
+              </label>
+              <p className="font-mono text-xs text-text-muted">
+                {task?.contextUpdatedAt ? (
+                  <>Last edited <time dateTime={task.contextUpdatedAt} title={new Date(task.contextUpdatedAt).toLocaleString()}>{formatContextAge(task.contextUpdatedAt, now)}</time></>
+                ) : 'No edits yet'}
+              </p>
+            </div>
+            <p id="context-format" className="text-xs text-text-muted">Markdown briefing for the next AI session.</p>
+            <textarea
+              id="task-context"
+              name="context"
+              aria-describedby="context-format"
+              rows={7}
+              placeholder={contextTemplate}
+              defaultValue={task?.context ?? ''}
+              className={`${fieldClass} font-mono`}
+            />
+            <TaskSelect label="AI tool (optional)" name="contextTool" defaultValue={task?.contextTool ?? ''} options={contextToolOptions} />
+          </section>
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-text-primary bg-surface-page p-4 sm:px-6">
+        <footer className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t-2 border-text-primary bg-surface-page p-4 sm:px-6">
           {task && (
             <button type="button" onClick={() => setConfirmingDelete(true)} className={secondaryButtonClass}>
               Delete task
