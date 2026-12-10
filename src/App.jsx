@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { Check } from 'lucide-react';
 import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 
@@ -6,7 +7,6 @@ import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
  * Prompt Relay — Vibecoding Project Tracker.
  *
  * Upcoming build milestones:
- *   - M7  task-owner    : assignee badge (you or an AI teammate) + "Hand off to..." dropdown.
  *   - M8  due-tint      : color cards by due date (uses DESIGN.md §2 due-state colors).
  *   - M9  task-context  : a curated Context briefing field on the modal.
  *   - M10 copy-context  : a button that copies the task and context as a briefing.
@@ -122,7 +122,10 @@ export function useLocalStorage(key, initialValue) {
   return [value, setValue];
 }
 
-function TaskCard({ task, onEdit }) {
+function TaskCard({ task, onEdit, onHandoff }) {
+  const initials = task.assignee.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
+  const avatarColor = task.assignee === TEAM[0] ? 'bg-brand-accent' : 'bg-brand-primary text-white';
+
   return (
     <article className="relative flex min-h-[11rem] flex-col border-2 border-text-primary bg-surface-card shadow-[4px_4px_0] shadow-text-primary hover:border-brand-primary hover:shadow-brand-primary focus-within:border-brand-primary focus-within:shadow-brand-primary">
       <div className={`h-1.5 bg-current ${TASK_TYPES[task.type].color}`} aria-hidden="true" />
@@ -137,19 +140,37 @@ function TaskCard({ task, onEdit }) {
         </h4>
         <p className="break-words text-sm leading-relaxed text-text-muted">{task.description}</p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-text-primary px-4 py-2.5 text-xs">
-        <span className="font-semibold"><span className="sr-only">Assigned to </span>{task.assignee}</span>
-        {task.dueDate && (
-          <time dateTime={task.dueDate} className="border border-text-primary px-1.5 py-0.5 font-mono uppercase">
-            {shortDate.format(new Date(task.dueDate))}
-          </time>
-        )}
+      <div className="grid gap-3 border-t-2 border-text-primary px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center border-2 border-text-primary font-mono font-semibold ${avatarColor}`}>
+              {initials}
+            </span>
+            <span className="min-w-0 break-words text-sm font-semibold">
+              <span className="sr-only">Assigned to </span>{task.assignee}
+            </span>
+          </div>
+          {task.dueDate && (
+            <time dateTime={task.dueDate} className="ml-auto border border-text-primary px-1.5 py-0.5 font-mono uppercase">
+              {shortDate.format(new Date(task.dueDate))}
+            </time>
+          )}
+        </div>
+        <select
+          aria-label={`Hand off ${task.title} to…`}
+          value=""
+          onChange={(event) => onHandoff(task, event.target.value)}
+          className="relative z-10 min-h-9 w-full cursor-pointer border border-text-primary bg-surface-card px-2 py-1.5 font-semibold hover:bg-brand-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+        >
+          <option value="" disabled>Hand off to…</option>
+          {TEAM.filter((name) => name !== task.assignee).map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
       </div>
     </article>
   );
 }
 
-function BoardColumn({ stage, tasks, onEdit }) {
+function BoardColumn({ stage, tasks, onEdit, onHandoff }) {
   const headingId = `stage-${stage.id}`;
 
   return (
@@ -163,7 +184,7 @@ function BoardColumn({ stage, tasks, onEdit }) {
         </span>
       </div>
       <div className="grid content-start gap-4 bg-[radial-gradient(#19181724_1px,transparent_1px)] bg-[size:12px_12px] p-3 pr-4 lg:min-h-[18rem] xl:p-4 xl:pr-5">
-        {tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEdit} />)}
+        {tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEdit} onHandoff={onHandoff} />)}
         {tasks.length === 0 && (
           <p className="border-2 border-dashed border-text-muted bg-surface-card px-4 py-7 text-center text-sm text-text-muted">
             No tasks here yet.
@@ -177,8 +198,15 @@ function BoardColumn({ stage, tasks, onEdit }) {
 export default function App() {
   const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [editor, setEditor] = useState(null);
+  const [handoffNotice, setHandoffNotice] = useState(null);
   const addTaskButtonRef = useRef(null);
   const completedTasks = tasks.filter((task) => task.status === 'done').length;
+
+  useEffect(() => {
+    if (!handoffNotice) return;
+    const timer = window.setTimeout(() => setHandoffNotice(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [handoffNotice]);
 
   function saveTask(fields) {
     if (editor.task) {
@@ -198,6 +226,11 @@ export default function App() {
     setTasks((current) => current.filter((task) => task.id !== id));
     setEditor(null);
     addTaskButtonRef.current?.focus();
+  }
+
+  function handOffTask(task, assignee) {
+    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, assignee } : item));
+    setHandoffNotice({ title: task.title, assignee });
   }
 
   return (
@@ -248,10 +281,19 @@ export default function App() {
               stage={stage}
               tasks={tasks.filter((task) => task.status === stage.id)}
               onEdit={(task) => setEditor({ task })}
+              onHandoff={handOffTask}
             />
           ))}
         </div>
       </main>
+      <div role="status" aria-atomic="true" className="pointer-events-none fixed inset-x-5 bottom-5 z-20 sm:left-auto sm:right-6">
+        {handoffNotice && (
+          <div className="flex items-center gap-3 border-2 border-text-primary bg-stage-done px-4 py-3 text-sm font-semibold shadow-[4px_4px_0] shadow-text-primary">
+            <Check aria-hidden="true" className="size-5 shrink-0" strokeWidth={2.5} />
+            <span><span className="sr-only">{handoffNotice.title}. </span>Assigned to {handoffNotice.assignee}.</span>
+          </div>
+        )}
+      </div>
       {editor && (
         <TaskDialog
           task={editor.task}
