@@ -300,32 +300,40 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-surface-page px-5 pb-12 pt-6 font-sans text-text-primary sm:px-8 sm:pt-8 lg:px-12">
-      <header className="mx-auto grid max-w-[84rem] border-[3px] border-text-primary shadow-[6px_6px_0] shadow-text-primary sm:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
-        <div className="bg-brand-accent px-5 py-6 sm:px-7 lg:px-9 lg:py-8">
-          <h1 className="font-heading text-[clamp(3rem,8vw,7.5rem)] font-bold uppercase leading-[0.86] tracking-[-0.025em]">
-            Prompt Relay<span className="text-brand-primary" aria-hidden="true">.</span>
-          </h1>
-          <p className="mt-4 max-w-md text-sm font-semibold leading-relaxed sm:text-base">
-            Keep your tasks and AI context together so you can pick up where you left off.
-          </p>
+      <header className="mx-auto grid max-w-[84rem] items-center gap-4 border-2 border-text-primary bg-surface-card px-4 py-4 shadow-[3px_3px_0] shadow-text-primary sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6 sm:px-6 sm:py-5">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center border-2 border-interaction-ink bg-brand-accent shadow-[2px_2px_0] shadow-interaction-ink sm:size-16">
+            <span className="relative block h-9 w-10">
+              <span className="absolute left-0 top-0 h-5 w-7 border-2 border-interaction-ink bg-surface-card after:absolute after:-bottom-1 after:left-1 after:size-1.5 after:rotate-45 after:border-b-2 after:border-r-2 after:border-interaction-ink after:bg-surface-card">
+                <span className="absolute left-1 top-1.5 h-0.5 w-3.5 bg-interaction-ink" />
+              </span>
+              <span className="absolute bottom-0 right-0 h-5 w-7 border-2 border-interaction-ink bg-interaction-ink after:absolute after:-bottom-1 after:right-1 after:size-1.5 after:rotate-45 after:bg-interaction-ink">
+                <span className="absolute left-1 top-1.5 h-0.5 w-3.5 bg-surface-card" />
+              </span>
+            </span>
+          </span>
+          <div className="min-w-0">
+            <h1 className="font-heading text-4xl font-bold leading-none tracking-tight text-interaction-ink sm:text-[42px]">Prompt Relay</h1>
+            <p className="mt-1 max-w-[33rem] text-sm leading-snug text-text-muted">
+              Keep your tasks and AI context together so you can pick up where you left off.
+            </p>
+          </div>
         </div>
-        <div className="relative isolate flex flex-col justify-center border-t-[3px] border-text-primary bg-brand-primary px-5 py-5 text-white sm:border-l-[3px] sm:border-t-0 lg:px-8">
-          <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 w-1/3 bg-[repeating-linear-gradient(135deg,transparent_0px,transparent_8px,rgba(255,255,255,0.18)_8px,rgba(255,255,255,0.18)_10px)]" />
-          <p className="font-mono text-xs uppercase tracking-wider">Tasks complete</p>
-          <p className="mt-1 flex items-baseline gap-2 font-heading font-bold leading-none">
-            <span className="text-5xl lg:text-7xl">{completedTasks}</span>
-            <span className="text-2xl lg:text-4xl">/ {tasks.length}</span>
-          </p>
+        <div className="min-w-0 border-t border-text-primary/25 pt-3 sm:w-44 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-52">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-xs font-semibold text-text-muted">Tasks complete</p>
+            <p className="font-mono text-sm font-semibold tabular-nums text-interaction-ink">{completedTasks} / {tasks.length}</p>
+          </div>
           <progress
             aria-label="Task completion"
-            className="mt-3 h-3 w-full max-w-[15rem] appearance-none border border-white bg-brand-primary [&::-moz-progress-bar]:bg-brand-accent [&::-webkit-progress-bar]:bg-brand-primary [&::-webkit-progress-value]:bg-brand-accent"
+            className="mt-2 block h-2 w-full appearance-none border border-interaction-line/70 bg-surface-page [&::-moz-progress-bar]:bg-interaction-line [&::-webkit-progress-bar]:bg-surface-page [&::-webkit-progress-value]:bg-interaction-line"
             value={completedTasks}
             max={tasks.length || 1}
           />
         </div>
       </header>
 
-      <main className="mx-auto max-w-[84rem] pt-9 sm:pt-11">
+      <main className="mx-auto max-w-[84rem] pt-8 sm:pt-9">
         <DeliverableBoard anchors={anchors} onUrlChange={saveDeliverableLink} />
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
           <h2 id="board-heading" className="font-heading text-4xl font-bold uppercase leading-none">Task board</h2>
