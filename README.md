@@ -37,6 +37,8 @@ Open the URL Vite prints (typically `http://localhost:5173`). You should see a p
 
 ## Milestone workflow
 
+Follow this fork's progress on the [UXDM Hackathon dashboard](https://vc-hackathon-hub.vercel.app/dashboard).
+
 Every milestone ends with a git tag push. The Hackathon Portal dashboard watches your tags and updates the scoreboard in near real time.
 
 ```bash
