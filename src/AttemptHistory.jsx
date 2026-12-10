@@ -6,13 +6,66 @@ const actionClass = 'inline-flex min-h-9 items-center justify-center gap-1.5 bor
 const primaryActionClass = 'border-2 border-text-primary bg-brand-primary px-3 py-2 text-sm font-semibold text-white shadow-[3px_3px_0] shadow-text-primary hover:bg-brand-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-interaction-line';
 const inputClass = 'w-full min-w-0 border-2 border-interaction-line bg-surface-card px-3 py-2 font-mono text-sm font-normal text-interaction-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-interaction-line';
 const attemptDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+const setupFields = [
+  { name: 'aiTool', label: 'AI tool', placeholder: 'e.g. Codex' },
+  { name: 'model', label: 'Model', placeholder: 'e.g. GPT-6.2 Sol' },
+  { name: 'reasoningEffort', label: 'Reasoning effort', placeholder: 'e.g. High' },
+];
 
-function AttemptCard({ attempt, task, onToggleWorked }) {
+function readSetup(fields) {
+  return Object.fromEntries(setupFields.map(({ name }) => [name, fields.get(name).trim()]));
+}
+
+function AttemptSetupFields({ values, focusTool = false }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="text-sm font-semibold">AI setup (optional)</legend>
+      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        {setupFields.map(({ name, label, placeholder }) => (
+          <label key={name} className="grid min-w-0 gap-1 text-xs font-semibold">
+            {label}
+            <input
+              type="text"
+              name={name}
+              defaultValue={values?.[name] ?? ''}
+              placeholder={placeholder}
+              autoFocus={focusTool && name === 'aiTool'}
+              className={inputClass}
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function AttemptCard({ attempt, task, onToggleWorked, onUpdateSetup }) {
   const [copyFeedback, setCopyFeedback] = useState(null);
+  const [editingSetup, setEditingSetup] = useState(false);
+  const editSetupRef = useRef(null);
+  const savedSetup = setupFields.filter(({ name }) => attempt[name]);
+
+  function stopEditingSetup() {
+    setEditingSetup(false);
+    editSetupRef.current?.focus();
+  }
+
+  function saveSetup(event) {
+    event.preventDefault();
+    onUpdateSetup(attempt.id, readSetup(new FormData(event.currentTarget)));
+    setCopyFeedback(null);
+    stopEditingSetup();
+  }
 
   async function copyAttempt() {
     const heading = attempt.worked ? '### Saved AI attempt (worked)' : '### Saved AI attempt';
-    const context = `${heading}\n\n#### Prompt\n\n${attempt.prompt}\n\n#### Result\n\n${attempt.result}`;
+    const setup = savedSetup.map(({ name, label }) => `- ${label} — ${attempt[name]}`).join('\n');
+    const context = [
+      heading,
+      setup && `#### AI setup\n\n${setup}`,
+      `#### Prompt\n\n${attempt.prompt}`,
+      `#### Result\n\n${attempt.result}`,
+    ].filter(Boolean).join('\n\n');
     setCopyFeedback(await copyTaskContext({ title: task.title, description: task.description, context }));
   }
 
@@ -33,6 +86,16 @@ function AttemptCard({ attempt, task, onToggleWorked }) {
           {attempt.worked ? 'Worked' : 'Mark as worked'}
         </button>
       </header>
+      {savedSetup.length > 0 && (
+        <dl aria-label="Saved AI setup" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-text-primary/25 bg-surface-page px-3 py-2.5">
+          {savedSetup.map(({ name, label }) => (
+            <div key={name} className="min-w-0">
+              <dt className="font-mono text-[11px] text-text-muted">{label}</dt>
+              <dd className="break-words text-sm font-semibold text-interaction-ink">{attempt[name]}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <dl className="grid gap-3 p-3 text-sm">
         <div>
           <dt className="mb-1 font-mono text-xs font-semibold uppercase">Prompt</dt>
@@ -43,8 +106,20 @@ function AttemptCard({ attempt, task, onToggleWorked }) {
           <dd className="max-h-40 overflow-auto whitespace-pre-wrap break-words leading-relaxed">{attempt.result}</dd>
         </div>
       </dl>
+      {editingSetup && (
+        <form aria-label="Edit AI setup" onSubmit={saveSetup} className="grid gap-3 border-t border-text-primary/25 bg-surface-page p-3">
+          <AttemptSetupFields values={attempt} focusTool />
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className={actionClass} onClick={stopEditingSetup}>Cancel</button>
+            <button type="submit" className={primaryActionClass}>Save AI setup</button>
+          </div>
+        </form>
+      )}
       <footer className="flex flex-wrap items-center gap-3 border-t border-text-primary/25 px-3 py-2.5">
         <CopyContextButton onClick={copyAttempt} />
+        <button ref={editSetupRef} type="button" className={actionClass} aria-expanded={editingSetup} onClick={() => setEditingSetup(!editingSetup)}>
+          Edit AI setup
+        </button>
         <span role="status" className={`text-xs font-semibold ${copyFeedback?.success ? 'text-type-feature' : 'text-red-800'}`}>
           {copyFeedback?.message}
         </span>
@@ -53,7 +128,7 @@ function AttemptCard({ attempt, task, onToggleWorked }) {
   );
 }
 
-export default function AttemptHistory({ task, attempts, onAddAttempt, onToggleWorked }) {
+export default function AttemptHistory({ task, attempts, onAddAttempt, onToggleWorked, onUpdateSetup }) {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
   const promptRef = useRef(null);
@@ -72,7 +147,7 @@ export default function AttemptHistory({ task, attempts, onAddAttempt, onToggleW
       setError('Enter both a prompt and a result.');
       return;
     }
-    onAddAttempt({ prompt, result });
+    onAddAttempt({ prompt, result, ...readSetup(fields) });
     setAdding(false);
   }
 
@@ -95,6 +170,7 @@ export default function AttemptHistory({ task, attempts, onAddAttempt, onToggleW
             Result
             <textarea name="result" required rows={2} className={inputClass} />
           </label>
+          <AttemptSetupFields />
           {error && <p role="alert" className="text-xs font-semibold text-red-800">{error}</p>}
           <div className="flex flex-wrap justify-end gap-3">
             <button type="button" className={actionClass} onClick={() => { setError(''); setAdding(false); }}>Cancel</button>
@@ -108,7 +184,7 @@ export default function AttemptHistory({ task, attempts, onAddAttempt, onToggleW
         <ol className="grid min-w-0 gap-4">
           {attempts.map((attempt) => (
             <li key={attempt.id} className="min-w-0">
-              <AttemptCard attempt={attempt} task={task} onToggleWorked={onToggleWorked} />
+              <AttemptCard attempt={attempt} task={task} onToggleWorked={onToggleWorked} onUpdateSetup={onUpdateSetup} />
             </li>
           ))}
         </ol>

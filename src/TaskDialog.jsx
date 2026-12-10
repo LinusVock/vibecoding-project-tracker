@@ -37,7 +37,7 @@ function readTaskForm(form) {
   };
 }
 
-export default function TaskDialog({ task, now, attempts, stages, team, onClose, onSave, onDelete, onAddAttempt, onToggleWorked }) {
+export default function TaskDialog({ task, now, attempts, stages, team, onClose, onSave, onDelete, onAddAttempt, onToggleWorked, onUpdateAttemptSetup }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const [showAttempts, setShowAttempts] = useState(false);
@@ -217,7 +217,7 @@ export default function TaskDialog({ task, now, attempts, stages, team, onClose,
 
       {task && (
         <div hidden={confirmingDelete || !showAttempts}>
-          <AttemptHistory task={task} attempts={attempts} onAddAttempt={onAddAttempt} onToggleWorked={onToggleWorked} />
+          <AttemptHistory task={task} attempts={attempts} onAddAttempt={onAddAttempt} onToggleWorked={onToggleWorked} onUpdateSetup={onUpdateAttemptSetup} />
         </div>
       )}
 

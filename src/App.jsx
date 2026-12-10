@@ -288,14 +288,22 @@ export default function App() {
     setAttemptsByTask((current) => ({ ...current, [taskId]: [attempt, ...(current[taskId] ?? [])] }));
   }
 
-  function toggleAttemptWorked(attemptId) {
+  function updateAttempt(attemptId, applyChange) {
     const taskId = editor.task.id;
     setAttemptsByTask((current) => ({
       ...current,
       [taskId]: (current[taskId] ?? []).map((attempt) => (
-        attempt.id === attemptId ? { ...attempt, worked: !attempt.worked } : attempt
+        attempt.id === attemptId ? applyChange(attempt) : attempt
       )),
     }));
+  }
+
+  function toggleAttemptWorked(attemptId) {
+    updateAttempt(attemptId, (attempt) => ({ ...attempt, worked: !attempt.worked }));
+  }
+
+  function updateAttemptSetup(attemptId, setup) {
+    updateAttempt(attemptId, (attempt) => ({ ...attempt, ...setup }));
   }
 
   return (
@@ -388,6 +396,7 @@ export default function App() {
           onDelete={deleteTask}
           onAddAttempt={addAttempt}
           onToggleWorked={toggleAttemptWorked}
+          onUpdateAttemptSetup={updateAttemptSetup}
         />
       )}
     </div>
