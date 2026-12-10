@@ -11,7 +11,6 @@ import { getDueState } from './dueStatus.js';
  * Prompt Relay — Vibecoding Project Tracker.
  *
  * Upcoming build milestones:
- *   - M12 secret-sauce  : the one open-ended thing that makes your tracker yours.
  */
 
 /**
@@ -218,6 +217,7 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
 export default function App() {
   const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [anchors, setAnchors] = useLocalStorage('vibetracker.anchors', DEFAULT_ANCHORS);
+  const [attemptsByTask, setAttemptsByTask] = useLocalStorage('vibetracker.attempts', {});
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useState(null);
   const [now, setNow] = useState(Date.now);
@@ -263,6 +263,12 @@ export default function App() {
   function deleteTask() {
     const { id } = editor.task;
     setTasks((current) => current.filter((task) => task.id !== id));
+    setAttemptsByTask((current) => {
+      if (!current[id]) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
     setEditor(null);
     addTaskButtonRef.current?.focus();
   }
@@ -279,6 +285,22 @@ export default function App() {
 
   function saveDeliverableLink(id, url) {
     setAnchors((current) => current.map((anchor) => anchor.id === id ? { ...anchor, url } : anchor));
+  }
+
+  function addAttempt(fields) {
+    const taskId = editor.task.id;
+    const attempt = { ...fields, id: crypto.randomUUID(), createdAt: new Date().toISOString(), worked: false };
+    setAttemptsByTask((current) => ({ ...current, [taskId]: [attempt, ...(current[taskId] ?? [])] }));
+  }
+
+  function toggleAttemptWorked(attemptId) {
+    const taskId = editor.task.id;
+    setAttemptsByTask((current) => ({
+      ...current,
+      [taskId]: (current[taskId] ?? []).map((attempt) => (
+        attempt.id === attemptId ? { ...attempt, worked: !attempt.worked } : attempt
+      )),
+    }));
   }
 
   return (
@@ -352,11 +374,14 @@ export default function App() {
         <TaskDialog
           task={editor.task}
           now={now}
+          attempts={attemptsByTask[editor.task?.id] ?? []}
           stages={STAGES}
           team={TEAM}
           onClose={() => setEditor(null)}
           onSave={saveTask}
           onDelete={deleteTask}
+          onAddAttempt={addAttempt}
+          onToggleWorked={toggleAttemptWorked}
         />
       )}
     </div>

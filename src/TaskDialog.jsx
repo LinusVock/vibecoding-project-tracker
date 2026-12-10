@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AttemptHistory from './AttemptHistory.jsx';
 import { CopyContextButton, copyTaskContext } from './CopyContext.jsx';
 import { TaskSelect } from './DisclosureMenu.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
@@ -37,9 +38,10 @@ function readTaskForm(form) {
   };
 }
 
-export default function TaskDialog({ task, now, stages, team, onClose, onSave, onDelete }) {
+export default function TaskDialog({ task, now, attempts, stages, team, onClose, onSave, onDelete, onAddAttempt, onToggleWorked }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
+  const [showAttempts, setShowAttempts] = useState(false);
   const dialogRef = useRef(null);
   const titleRef = useRef(null);
   const keepTaskRef = useRef(null);
@@ -58,6 +60,11 @@ export default function TaskDialog({ task, now, stages, team, onClose, onSave, o
   function closeDialog() {
     dialogRef.current.close();
     onClose();
+  }
+
+  function openSection(nextShowAttempts) {
+    setShowAttempts(nextShowAttempts);
+    dialogRef.current.scrollTop = 0;
   }
 
   function handleCancel(event) {
@@ -89,16 +96,38 @@ export default function TaskDialog({ task, now, stages, team, onClose, onSave, o
       onCancel={handleCancel}
       className="m-auto max-h-[calc(100dvh-2rem)] w-11/12 max-w-xl overflow-y-auto scroll-pb-24 border-[3px] border-text-primary bg-surface-card font-sans text-text-primary shadow-[7px_7px_0] shadow-text-primary backdrop:bg-text-primary/60"
     >
-      <header className="flex items-center justify-between gap-3 border-b-2 border-text-primary bg-brand-accent px-5 py-3 sm:px-6">
-        <h2 id="task-dialog-title" className="font-heading text-3xl font-bold uppercase">
-          {task ? 'Edit task' : 'New task'}
-        </h2>
-        <button type="button" className={secondaryButtonClass} aria-label="Close task dialog" onClick={closeDialog}>
-          <span aria-hidden="true">×</span>
-        </button>
-      </header>
+      <div className="sticky top-0 z-30">
+        <header className="flex items-center justify-between gap-3 border-b-2 border-text-primary bg-brand-accent px-5 py-3 sm:px-6">
+          <h2 id="task-dialog-title" className="font-heading text-3xl font-bold uppercase">
+            {task ? 'Edit task' : 'New task'}
+          </h2>
+          <button type="button" className={secondaryButtonClass} aria-label="Close task dialog" onClick={closeDialog}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </header>
+        {task && !confirmingDelete && (
+          <div role="group" aria-label="Task sections" className="flex flex-wrap gap-2 border-b-2 border-text-primary bg-surface-page px-5 py-2 sm:px-6">
+            <button
+              type="button"
+              aria-pressed={!showAttempts}
+              onClick={() => openSection(false)}
+              className="border-2 border-interaction-line px-2.5 py-1.5 text-xs font-semibold text-interaction-ink aria-pressed:bg-brand-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-interaction-line"
+            >
+              Task details
+            </button>
+            <button
+              type="button"
+              aria-pressed={showAttempts}
+              onClick={() => openSection(true)}
+              className="border-2 border-interaction-line px-2.5 py-1.5 text-xs font-semibold text-interaction-ink aria-pressed:bg-brand-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-interaction-line"
+            >
+              AI attempts <span className="ml-1 font-mono">{attempts.length}</span>
+            </button>
+          </div>
+        )}
+      </div>
 
-      <form hidden={confirmingDelete} onSubmit={handleSubmit} onChange={() => setCopyFeedback(null)}>
+      <form hidden={confirmingDelete || showAttempts} onSubmit={handleSubmit} onChange={() => setCopyFeedback(null)}>
         <div className="grid gap-4 p-5 sm:px-6">
           <label className="grid gap-1.5 text-sm font-semibold">
             Title
@@ -178,6 +207,12 @@ export default function TaskDialog({ task, now, stages, team, onClose, onSave, o
           </div>
         </footer>
       </form>
+
+      {task && (
+        <div hidden={confirmingDelete || !showAttempts}>
+          <AttemptHistory task={task} attempts={attempts} onAddAttempt={onAddAttempt} onToggleWorked={onToggleWorked} />
+        </div>
+      )}
 
       {confirmingDelete && (
         <div className="grid gap-4 p-5 sm:px-6">
