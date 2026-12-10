@@ -21,6 +21,10 @@ export default {
           primary: '#191817',
           muted: '#625B53',
         },
+        interaction: {
+          ink: '#203655',
+          line: '#486689',
+        },
         stage: {
           review: '#D9CEFC',
           done: '#B9E6C7',

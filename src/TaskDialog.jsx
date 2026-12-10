@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TaskSelect } from './DisclosureMenu.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 
 const fieldClass = 'w-full min-w-0 border-2 border-text-primary bg-surface-card px-3 py-2 text-sm font-normal text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary';
@@ -76,7 +77,7 @@ export default function TaskDialog({ task, stages, team, onClose, onSave, onDele
             Description
             <textarea name="description" rows={3} defaultValue={task?.description ?? ''} className={fieldClass} />
           </label>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <fieldset className="min-w-0">
               <legend className="text-sm font-semibold">Type</legend>
               <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -90,18 +91,8 @@ export default function TaskDialog({ task, stages, team, onClose, onSave, onDele
                 ))}
               </div>
             </fieldset>
-            <label className="grid gap-1.5 text-sm font-semibold">
-              Status
-              <select name="status" defaultValue={task?.status ?? stages[0].id} className={fieldClass}>
-                {stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
-              </select>
-            </label>
-            <label className="grid gap-1.5 text-sm font-semibold">
-              Assignee
-              <select name="assignee" defaultValue={task?.assignee ?? team[0]} className={fieldClass}>
-                {team.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </label>
+            <TaskSelect label="Status" name="status" defaultValue={task?.status ?? stages[0].id} options={stages.map(({ id, label }) => ({ value: id, label }))} />
+            <TaskSelect label="Assignee" name="assignee" defaultValue={task?.assignee ?? team[0]} options={team.map((name) => ({ value: name, label: name }))} />
             <label className="grid gap-1.5 text-sm font-semibold">
               Due date
               <input type="date" name="dueDate" min="0001-01-01" max="9999-12-31" defaultValue={task?.dueDate ?? ''} className={fieldClass} />

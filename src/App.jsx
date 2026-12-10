@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
+import DisclosureMenu from './DisclosureMenu.jsx';
 import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 import { getDueState } from './dueStatus.js';
@@ -135,7 +136,7 @@ function TaskCard({ task, now, onEdit, onHandoff }) {
   const due = DUE_APPEARANCE[getDueState(task, now)];
 
   return (
-    <article className={`relative flex min-h-[11rem] flex-col border-2 border-text-primary shadow-[4px_4px_0] shadow-text-primary hover:border-brand-primary hover:shadow-brand-primary focus-within:border-brand-primary focus-within:shadow-brand-primary ${due?.surface ?? 'bg-surface-card'}`}>
+    <article className={`group/card relative flex min-h-[11rem] flex-col border-2 border-text-primary shadow-[4px_4px_0] shadow-text-primary hover:border-interaction-line hover:shadow-[8px_8px_0] hover:shadow-interaction-line focus-within:border-interaction-line focus-within:shadow-[8px_8px_0] focus-within:shadow-interaction-line ${due?.surface ?? 'bg-surface-card'}`}>
       <div className={`h-1.5 bg-current ${TASK_TYPES[task.type].color}`} aria-hidden="true" />
       <div className="flex-1 space-y-2 px-4 pb-4 pt-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -145,8 +146,10 @@ function TaskCard({ task, now, onEdit, onHandoff }) {
           </span>
         </div>
         <h4 className="break-words font-heading text-2xl font-bold leading-none">
-          <button type="button" onClick={() => onEdit(task)} className="w-full break-words text-left after:absolute after:inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary">
-            {task.title}
+          <button type="button" onClick={() => onEdit(task)} className="group/edit w-full break-words text-left after:absolute after:inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-interaction-line">
+            <span className="-mx-1 box-decoration-clone px-1 group-hover/card:bg-brand-accent group-hover/card:text-interaction-ink group-focus-visible/edit:bg-brand-accent group-focus-visible/edit:text-interaction-ink">
+              {task.title}
+            </span>
           </button>
         </h4>
         <p className="break-words text-sm leading-relaxed text-text-muted">{task.description}</p>
@@ -167,15 +170,12 @@ function TaskCard({ task, now, onEdit, onHandoff }) {
             </time>
           )}
         </div>
-        <select
-          aria-label={`Hand off ${task.title} to…`}
-          value=""
-          onChange={(event) => onHandoff(task, event.target.value)}
-          className="relative z-10 min-h-9 w-full cursor-pointer border border-text-primary bg-surface-card px-2 py-1.5 font-semibold hover:bg-brand-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-        >
-          <option value="" disabled>Hand off to…</option>
-          {TEAM.filter((name) => name !== task.assignee).map((name) => <option key={name} value={name}>{name}</option>)}
-        </select>
+        <DisclosureMenu
+          label={`Hand off to… (${task.title})`}
+          trigger="Hand off to…"
+          options={TEAM.filter((name) => name !== task.assignee).map((name) => ({ value: name, label: name }))}
+          onSelect={(assignee) => onHandoff(task, assignee)}
+        />
       </div>
     </article>
   );

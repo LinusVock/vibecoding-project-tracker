@@ -31,6 +31,8 @@ The palette is defined in `tailwind.config.js`. Use Tailwind utilities such as `
 | `surface-card` | `#FFFCF6` | Warm white for cards and forms |
 | `text-primary` | `#191817` | Dark ink for headings, body text, and strong borders |
 | `text-muted` | `#625B53` | Secondary labels and counts |
+| `interaction-ink` | `#203655` | Navy for the highlighted task title and expanding menus |
+| `interaction-line` | `#486689` | Slate blue for card hover, menu outlines and focus rings |
 
 ### Board stages
 
@@ -78,6 +80,7 @@ Treat the due date as the end of that day in the browser's time zone. Use the ba
 - Use square cards and columns with 2 px ink outlines and 4 px offset ink shadows. Set To Do on warm white and use ice blue, lavender, and mint for the other three headers. Give the four deliverable links the same card treatment in a row above the board.
 - Use a cobalt fill, white text, and a 3 px offset ink shadow for the primary button. Give secondary actions an ink outline and a warm paper fill.
 - Use a centered, warm white modal with a 2 px ink outline and stack labeled fields from task details to context.
+- Highlight the task title in ice blue on hover, with navy text and a hard slate-blue card shadow. Expand the Status, Assignee, and Hand off menus in place, with ice blue for the active selection.
 - Use a dashed outline and a short message for empty columns. Move tasks with the status dropdown in the task modal.
 
 ## 5. Voice / microcopy
