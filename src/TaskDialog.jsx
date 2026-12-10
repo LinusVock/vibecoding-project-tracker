@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from 'react';
+
+const fieldClass = 'w-full min-w-0 border-2 border-text-primary bg-surface-card px-3 py-2 text-sm font-normal text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary';
+const secondaryButtonClass = 'border-2 border-text-primary bg-surface-card px-3 py-2 text-sm font-semibold hover:bg-surface-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary';
+const primaryButtonClass = 'border-2 border-text-primary bg-brand-primary px-4 py-2 text-sm font-semibold text-white shadow-[3px_3px_0] shadow-text-primary hover:bg-brand-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary';
+
+export default function TaskDialog({ task, stages, team, onClose, onSave, onDelete }) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const dialogRef = useRef(null);
+  const titleRef = useRef(null);
+  const keepTaskRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  useEffect(() => {
+    const focusTarget = confirmingDelete ? keepTaskRef : titleRef;
+    focusTarget.current?.focus();
+  }, [confirmingDelete]);
+
+  function closeDialog() {
+    dialogRef.current.close();
+    onClose();
+  }
+
+  function handleCancel(event) {
+    event.preventDefault();
+    if (confirmingDelete) {
+      setConfirmingDelete(false);
+    } else {
+      closeDialog();
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    dialogRef.current.close();
+    onSave({
+      title: values.get('title').trim(),
+      description: values.get('description').trim(),
+      type: values.get('type'),
+      status: values.get('status'),
+      assignee: values.get('assignee'),
+      dueDate: values.get('dueDate') || null,
+    });
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="task-dialog-title"
+      onCancel={handleCancel}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-11/12 max-w-xl overflow-y-auto border-[3px] border-text-primary bg-surface-card font-sans text-text-primary shadow-[7px_7px_0] shadow-text-primary backdrop:bg-text-primary/60"
+    >
+      <header className="flex items-center justify-between gap-3 border-b-2 border-text-primary bg-brand-accent px-5 py-3 sm:px-6">
+        <h2 id="task-dialog-title" className="font-heading text-3xl font-bold uppercase">
+          {task ? 'Edit task' : 'New task'}
+        </h2>
+        <button type="button" className={secondaryButtonClass} aria-label="Close task dialog" onClick={closeDialog}>
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+
+      <form hidden={confirmingDelete} onSubmit={handleSubmit}>
+        <div className="grid gap-4 p-5 sm:px-6">
+          <label className="grid gap-1.5 text-sm font-semibold">
+            Title
+            <input ref={titleRef} name="title" required pattern={'.*\\S.*'} defaultValue={task?.title ?? ''} className={fieldClass} />
+          </label>
+          <label className="grid gap-1.5 text-sm font-semibold">
+            Description
+            <textarea name="description" rows={3} defaultValue={task?.description ?? ''} className={fieldClass} />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-semibold">
+              Type
+              <select name="type" defaultValue={task?.type ?? 'feature'} className={fieldClass}>
+                <option value="feature">Feature</option>
+                <option value="bug">Bug</option>
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-semibold">
+              Status
+              <select name="status" defaultValue={task?.status ?? stages[0].id} className={fieldClass}>
+                {stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-semibold">
+              Assignee
+              <select name="assignee" defaultValue={task?.assignee ?? team[0]} className={fieldClass}>
+                {team.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-semibold">
+              Due date
+              <input type="date" name="dueDate" min="0001-01-01" max="9999-12-31" defaultValue={task?.dueDate ?? ''} className={fieldClass} />
+            </label>
+          </div>
+          {task && (
+            <p className="font-mono text-xs text-text-muted">
+              Created <time dateTime={task.createdDate}>{task.createdDate}</time>
+            </p>
+          )}
+        </div>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-text-primary bg-surface-page p-4 sm:px-6">
+          {task && (
+            <button type="button" onClick={() => setConfirmingDelete(true)} className={secondaryButtonClass}>
+              Delete task
+            </button>
+          )}
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <button type="button" onClick={closeDialog} className={secondaryButtonClass}>Cancel</button>
+            <button type="submit" className={primaryButtonClass}>{task ? 'Save changes' : 'Add task'}</button>
+          </div>
+        </footer>
+      </form>
+
+      {confirmingDelete && (
+        <div className="grid gap-4 p-5 sm:px-6">
+          <p role="status" className="text-sm font-semibold">Delete this task? This is permanent.</p>
+          <div className="flex flex-wrap justify-end gap-3">
+            <button ref={keepTaskRef} type="button" className={secondaryButtonClass} onClick={() => setConfirmingDelete(false)}>
+              Keep task
+            </button>
+            <button
+              type="button"
+              className="border-2 border-text-primary bg-red-800 px-4 py-2 text-sm font-semibold text-white shadow-[3px_3px_0] shadow-text-primary hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
+              onClick={() => {
+                dialogRef.current.close();
+                onDelete();
+              }}
+            >
+              Delete permanently
+            </button>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
