@@ -35,6 +35,13 @@ export const STAGES = [
   { id: 'done',        label: 'Done' },
 ];
 
+const STAGE_HEADER_COLORS = {
+  todo: 'bg-surface-card',
+  'in-progress': 'bg-brand-accent',
+  review: 'bg-stage-review',
+  done: 'bg-stage-done',
+};
+
 // Matches the project owner and AI teammate listed in PRD §8.
 export const TEAM = ['Linus', 'Codex'];
 
@@ -117,15 +124,15 @@ export function useLocalStorage(key, initialValue) {
 
 function TaskCard({ task }) {
   return (
-    <article className="flex min-h-[11rem] flex-col border border-text-primary bg-surface-card">
-      <div className="flex-1 space-y-2 px-4 py-4">
-        <h4 className="break-words text-[15px] font-semibold leading-snug">{task.title}</h4>
+    <article className="flex min-h-[11rem] flex-col border-2 border-text-primary bg-surface-card shadow-[4px_4px_0] shadow-text-primary">
+      <div className="flex-1 space-y-2 p-4">
+        <h4 className="break-words font-heading text-2xl font-bold leading-none">{task.title}</h4>
         <p className="break-words text-sm leading-relaxed text-text-muted">{task.description}</p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-text-primary/20 px-4 py-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-text-primary px-4 py-2.5 text-xs">
         <span className="font-semibold"><span className="sr-only">Assigned to </span>{task.assignee}</span>
         {task.dueDate && (
-          <time dateTime={task.dueDate} className="font-mono text-text-muted">
+          <time dateTime={task.dueDate} className="border border-text-primary px-1.5 py-0.5 font-mono uppercase">
             {shortDate.format(new Date(task.dueDate))}
           </time>
         )}
@@ -138,19 +145,19 @@ function BoardColumn({ stage, tasks }) {
   const headingId = `stage-${stage.id}`;
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0 bg-surface-page">
-      <div className="flex items-center justify-between gap-3 border-b border-text-primary bg-surface-card px-4 py-3">
-        <h3 id={headingId} className="font-heading text-[22px] font-bold leading-none">{stage.label}</h3>
+    <section aria-labelledby={headingId} className="min-w-0 border-2 border-text-primary bg-surface-page shadow-[4px_4px_0] shadow-text-primary">
+      <div className={`flex items-center justify-between gap-2 border-b-2 border-text-primary px-3 py-3 xl:px-4 ${STAGE_HEADER_COLORS[stage.id]}`}>
+        <h3 id={headingId} className="font-heading text-2xl font-bold uppercase leading-none xl:text-[28px]">{stage.label}</h3>
         <span
-          className="inline-flex h-6 min-w-6 items-center justify-center border border-text-primary bg-brand-accent px-1.5 font-mono text-xs"
+          className="inline-flex h-7 min-w-7 items-center justify-center bg-text-primary px-1.5 font-mono text-xs text-white"
         >
           {tasks.length}<span className="sr-only"> {tasks.length === 1 ? 'task' : 'tasks'}</span>
         </span>
       </div>
-      <div className="grid content-start gap-3 p-4 lg:min-h-[19rem]">
+      <div className="grid content-start gap-4 bg-[radial-gradient(#19181724_1px,transparent_1px)] bg-[size:12px_12px] p-3 pr-4 lg:min-h-[18rem] xl:p-4 xl:pr-5">
         {tasks.map((task) => <TaskCard key={task.id} task={task} />)}
         {tasks.length === 0 && (
-          <p className="border border-dashed border-text-muted px-4 py-7 text-center text-sm text-text-muted">
+          <p className="border-2 border-dashed border-text-muted bg-surface-card px-4 py-7 text-center text-sm text-text-muted">
             No tasks here yet.
           </p>
         )}
@@ -161,26 +168,43 @@ function BoardColumn({ stage, tasks }) {
 
 export default function App() {
   const [tasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
+  const completedTasks = tasks.filter((task) => task.status === 'done').length;
 
   return (
-    <div className="min-h-screen bg-surface-page font-sans text-text-primary">
-      <header className="border-b-2 border-text-primary border-t-[6px] border-t-brand-primary">
-        <div className="mx-auto max-w-[90rem] px-5 py-7 sm:px-8 lg:px-12">
-          <h1 className="font-heading text-4xl font-bold leading-none">Prompt Relay</h1>
-          <p className="mt-2 text-sm text-text-muted">
+    <div className="min-h-screen bg-surface-page px-5 pb-12 pt-6 font-sans text-text-primary sm:px-8 sm:pt-8 lg:px-12">
+      <header className="mx-auto grid max-w-[84rem] border-[3px] border-text-primary shadow-[6px_6px_0] shadow-text-primary sm:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
+        <div className="bg-brand-accent px-5 py-6 sm:px-7 lg:px-9 lg:py-8">
+          <h1 className="font-heading text-[clamp(3rem,8vw,7.5rem)] font-bold uppercase leading-[0.86] tracking-[-0.025em]">
+            Prompt Relay<span className="text-brand-primary" aria-hidden="true">.</span>
+          </h1>
+          <p className="mt-4 max-w-md text-sm font-semibold leading-relaxed sm:text-base">
             Keep your tasks and AI context together so you can pick up where you left off.
           </p>
         </div>
+        <div className="relative isolate flex flex-col justify-center border-t-[3px] border-text-primary bg-brand-primary px-5 py-5 text-white sm:border-l-[3px] sm:border-t-0 lg:px-8">
+          <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 w-1/3 bg-[repeating-linear-gradient(135deg,transparent_0px,transparent_8px,rgba(255,255,255,0.18)_8px,rgba(255,255,255,0.18)_10px)]" />
+          <p className="font-mono text-xs uppercase tracking-wider">Tasks complete</p>
+          <p className="mt-1 flex items-baseline gap-2 font-heading font-bold leading-none">
+            <span className="text-5xl lg:text-7xl">{completedTasks}</span>
+            <span className="text-2xl lg:text-4xl">/ {tasks.length}</span>
+          </p>
+          <progress
+            aria-label="Task completion"
+            className="mt-3 h-3 w-full max-w-[15rem] appearance-none border border-white bg-brand-primary [&::-moz-progress-bar]:bg-brand-accent [&::-webkit-progress-bar]:bg-brand-primary [&::-webkit-progress-value]:bg-brand-accent"
+            value={completedTasks}
+            max={tasks.length || 1}
+          />
+        </div>
       </header>
 
-      <main aria-labelledby="board-heading" className="mx-auto max-w-[90rem] px-5 pb-12 pt-9 sm:px-8 lg:px-12">
+      <main aria-labelledby="board-heading" className="mx-auto max-w-[84rem] pt-9 sm:pt-11">
         {/* TODO M11: Render the deliverable anchors above the task board. */}
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="board-heading" className="font-heading text-[28px] font-bold leading-none">Task board</h2>
-          <span className="font-mono text-xs text-text-muted">{tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}</span>
+        <div className="mb-5 flex items-center gap-4">
+          <h2 id="board-heading" className="font-heading text-4xl font-bold uppercase leading-none">Task board</h2>
+          <div aria-hidden="true" className="h-0.5 flex-1 bg-text-primary" />
         </div>
         {/* TODO M5: Wire up task creation and editing. */}
-        <div className="grid gap-px border-2 border-text-primary bg-text-primary shadow-[4px_4px_0] shadow-text-primary sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {STAGES.map((stage) => (
             <BoardColumn
               key={stage.id}
