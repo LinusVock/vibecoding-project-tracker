@@ -9,7 +9,7 @@ import DisclosureMenu from './DisclosureMenu.jsx';
 import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 import { DEMO_ATTEMPTS, DEMO_TASKS } from './demoData.js';
-import { getDueState } from './dueStatus.js';
+import { getDueLabel, getDueState } from './dueStatus.js';
 import { moveTask } from './taskOrder.js';
 
 /**
@@ -50,10 +50,10 @@ const STAGE_HEADER_COLORS = {
 };
 
 const DUE_APPEARANCE = {
-  safe: { label: 'Scheduled', surface: 'bg-due-safe', ink: 'text-emerald-950' },
-  warning: { label: 'Due soon', surface: 'bg-due-warning', ink: 'text-amber-950' },
-  overdue: { label: 'Overdue', surface: 'bg-due-overdue', ink: 'text-red-900' },
-  neutral: { label: 'Done', surface: 'bg-due-neutral', ink: 'text-text-muted' },
+  safe: { surface: 'bg-due-safe', ink: 'text-emerald-950' },
+  warning: { surface: 'bg-due-warning', ink: 'text-amber-950' },
+  overdue: { surface: 'bg-due-overdue', ink: 'text-red-900' },
+  neutral: { surface: 'bg-due-neutral', ink: 'text-text-muted' },
 };
 
 // Matches the project owner and AI teammate listed in PRD §8.
@@ -118,7 +118,6 @@ function TaskCard({ task, index, now, onEdit, onHandoff, onCopy }) {
           >
             <GripVertical aria-hidden="true" className="size-4" strokeWidth={2.25} />
           </button>
-          {due && <span className={`font-mono text-[11px] font-semibold uppercase ${due.ink}`}>{due.label}</span>}
           <span className="ml-auto inline-flex border border-text-primary/25 bg-surface-card px-1.5 py-0.5">
             <TaskTypeLabel type={task.type} />
           </span>
@@ -133,21 +132,22 @@ function TaskCard({ task, index, now, onEdit, onHandoff, onCopy }) {
         <p className="break-words text-sm leading-relaxed text-text-muted">{task.description}</p>
       </div>
       <div className="grid gap-3 border-t-2 border-text-primary px-4 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center border-2 border-text-primary font-mono font-semibold ${avatarColor}`}>
-              {initials}
-            </span>
-            <span className="min-w-0 break-words text-sm font-semibold">
-              <span className="sr-only">Assigned to </span>{task.assignee}
-            </span>
-          </div>
-          {task.dueDate && (
-            <time dateTime={task.dueDate} className="ml-auto border border-text-primary bg-surface-card px-1.5 py-0.5 font-mono uppercase">
-              {shortDate.format(new Date(task.dueDate))}
-            </time>
-          )}
+        <div className="flex min-w-0 items-center gap-2">
+          <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center border-2 border-text-primary font-mono font-semibold ${avatarColor}`}>
+            {initials}
+          </span>
+          <span className="min-w-0 break-words text-sm font-semibold">
+            <span className="sr-only">Assigned to </span>{task.assignee}
+          </span>
         </div>
+        <p className={`text-sm font-semibold leading-snug ${due?.ink ?? 'text-text-muted'}`}>
+          {getDueLabel(task, now)}
+          {task.dueDate && (
+            <span className="whitespace-nowrap font-medium text-text-muted">
+              {' · '}<time dateTime={task.dueDate}>{shortDate.format(new Date(task.dueDate))}</time>
+            </span>
+          )}
+        </p>
         <div className="flex flex-wrap items-start gap-2">
           <div className="min-w-[7.5rem] flex-1">
             <DisclosureMenu

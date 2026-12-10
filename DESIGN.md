@@ -52,12 +52,14 @@ The palette is defined in `tailwind.config.js`. Use Tailwind utilities such as `
 
 | Token | Hex | When used |
 |---|---|---|
-| `due-safe` | `#D8E9D1` | Soft green card with a Scheduled label more than 48 hours out |
-| `due-warning` | `#F9E4A4` | Amber card with a Due soon label in the final 24 hours |
-| `due-overdue` | `#F4CEC8` | Coral card with an Overdue label once the deadline passes |
+| `due-safe` | `#D8E9D1` | Soft green card more than 48 hours out |
+| `due-warning` | `#F9E4A4` | Amber card in the final 24 hours |
+| `due-overdue` | `#F4CEC8` | Coral card once the deadline passes |
 | `due-neutral` | `#E8E3DB` | Stone card with a Done label regardless of due date |
 
 Treat the due date as the end of that day in the browser's time zone. Use the base card surface for undated, unfinished tasks and for deadlines between the safe and warning thresholds.
+
+Show the status and calendar date together in 14 px text in the card footer, such as “Overdue by 2 days · 8 Dec” and “Due today · 10 Dec.”
 
 ## 3. Typography
 
