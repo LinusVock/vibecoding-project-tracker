@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Check } from 'lucide-react';
+import { Check, CircleAlert } from 'lucide-react';
+import { CopyContextButton, copyTaskContext } from './CopyContext.jsx';
 import DisclosureMenu from './DisclosureMenu.jsx';
 import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
@@ -9,7 +10,6 @@ import { getDueState } from './dueStatus.js';
  * Prompt Relay — Vibecoding Project Tracker.
  *
  * Upcoming build milestones:
- *   - M10 copy-context  : a button that copies the task and context as a briefing.
  *   - M11 project-deliverables : the Anchor Board above the Kanban.
  *   - M12 secret-sauce  : the one open-ended thing that makes your tracker yours.
  */
@@ -132,7 +132,7 @@ export function useLocalStorage(key, initialValue) {
   return [value, setValue];
 }
 
-function TaskCard({ task, now, onEdit, onHandoff }) {
+function TaskCard({ task, now, onEdit, onHandoff, onCopy }) {
   const initials = task.assignee.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
   const avatarColor = task.assignee === TEAM[0] ? 'bg-brand-accent' : 'bg-brand-primary text-white';
   const due = DUE_APPEARANCE[getDueState(task, now)];
@@ -172,18 +172,23 @@ function TaskCard({ task, now, onEdit, onHandoff }) {
             </time>
           )}
         </div>
-        <DisclosureMenu
-          label={`Hand off to… (${task.title})`}
-          trigger="Hand off to…"
-          options={TEAM.filter((name) => name !== task.assignee).map((name) => ({ value: name, label: name }))}
-          onSelect={(assignee) => onHandoff(task, assignee)}
-        />
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="min-w-[7.5rem] flex-1">
+            <DisclosureMenu
+              label={`Hand off to… (${task.title})`}
+              trigger="Hand off to…"
+              options={TEAM.filter((name) => name !== task.assignee).map((name) => ({ value: name, label: name }))}
+              onSelect={(assignee) => onHandoff(task, assignee)}
+            />
+          </div>
+          <CopyContextButton onClick={() => onCopy(task)} taskTitle={task.title} />
+        </div>
       </div>
     </article>
   );
 }
 
-function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
+function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
   const headingId = `stage-${stage.id}`;
 
   return (
@@ -197,7 +202,9 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
         </span>
       </div>
       <div className="grid content-start gap-4 bg-[radial-gradient(#19181724_1px,transparent_1px)] bg-[size:12px_12px] p-3 pr-4 lg:min-h-[18rem] xl:p-4 xl:pr-5">
-        {tasks.map((task) => <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} />)}
+        {tasks.map((task) => (
+          <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} onCopy={onCopy} />
+        ))}
         {tasks.length === 0 && (
           <p className="border-2 border-dashed border-text-muted bg-surface-card px-4 py-7 text-center text-sm text-text-muted">
             No tasks here yet.
@@ -211,7 +218,7 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
 export default function App() {
   const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [editor, setEditor] = useState(null);
-  const [handoffNotice, setHandoffNotice] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [now, setNow] = useState(Date.now);
   const addTaskButtonRef = useRef(null);
   const completedTasks = tasks.filter((task) => task.status === 'done').length;
@@ -227,10 +234,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!handoffNotice) return;
-    const timer = window.setTimeout(() => setHandoffNotice(null), 3000);
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 3000);
     return () => window.clearTimeout(timer);
-  }, [handoffNotice]);
+  }, [notice]);
 
   function saveTask(fields) {
     const previous = editor.task;
@@ -261,7 +268,12 @@ export default function App() {
 
   function handOffTask(task, assignee) {
     setTasks((current) => current.map((item) => item.id === task.id ? { ...item, assignee } : item));
-    setHandoffNotice({ title: task.title, assignee });
+    setNotice({ title: task.title, message: `Assigned to ${assignee}.`, success: true });
+  }
+
+  async function copyBoardContext(task) {
+    const result = await copyTaskContext(task);
+    setNotice({ title: task.title, ...result });
   }
 
   return (
@@ -314,15 +326,20 @@ export default function App() {
               now={now}
               onEdit={(task) => setEditor({ task })}
               onHandoff={handOffTask}
+              onCopy={copyBoardContext}
             />
           ))}
         </div>
       </main>
       <div role="status" aria-atomic="true" className="pointer-events-none fixed inset-x-5 bottom-5 z-20 sm:left-auto sm:right-6">
-        {handoffNotice && (
-          <div className="flex items-center gap-3 border-2 border-text-primary bg-stage-done px-4 py-3 text-sm font-semibold shadow-[4px_4px_0] shadow-text-primary">
-            <Check aria-hidden="true" className="size-5 shrink-0" strokeWidth={2.5} />
-            <span><span className="sr-only">{handoffNotice.title}. </span>Assigned to {handoffNotice.assignee}.</span>
+        {notice && (
+          <div className={`flex items-center gap-3 border-2 border-text-primary px-4 py-3 text-sm font-semibold shadow-[4px_4px_0] shadow-text-primary ${notice.success ? 'bg-stage-done' : 'bg-due-overdue'}`}>
+            {notice.success ? (
+              <Check aria-hidden="true" className="size-5 shrink-0" strokeWidth={2.5} />
+            ) : (
+              <CircleAlert aria-hidden="true" className="size-5 shrink-0" strokeWidth={2.5} />
+            )}
+            <span><span className="sr-only">{notice.title}. </span>{notice.message}</span>
           </div>
         )}
       </div>

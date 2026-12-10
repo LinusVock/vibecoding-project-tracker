@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CopyContextButton, copyTaskContext } from './CopyContext.jsx';
 import { TaskSelect } from './DisclosureMenu.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 
@@ -22,8 +23,23 @@ function formatContextAge(timestamp, now) {
   return relativeTime.format(-Math.floor(hours / 24), 'day');
 }
 
+function readTaskForm(form) {
+  const values = new FormData(form);
+  return {
+    title: values.get('title').trim(),
+    description: values.get('description').trim(),
+    type: values.get('type'),
+    status: values.get('status'),
+    assignee: values.get('assignee'),
+    dueDate: values.get('dueDate') || null,
+    context: values.get('context'),
+    contextTool: values.get('contextTool') || null,
+  };
+}
+
 export default function TaskDialog({ task, now, stages, team, onClose, onSave, onDelete }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState(null);
   const dialogRef = useRef(null);
   const titleRef = useRef(null);
   const keepTaskRef = useRef(null);
@@ -55,18 +71,15 @@ export default function TaskDialog({ task, now, stages, team, onClose, onSave, o
 
   function handleSubmit(event) {
     event.preventDefault();
-    const values = new FormData(event.currentTarget);
+    const fields = readTaskForm(event.currentTarget);
     dialogRef.current.close();
-    onSave({
-      title: values.get('title').trim(),
-      description: values.get('description').trim(),
-      type: values.get('type'),
-      status: values.get('status'),
-      assignee: values.get('assignee'),
-      dueDate: values.get('dueDate') || null,
-      context: values.get('context'),
-      contextTool: values.get('contextTool') || null,
-    });
+    onSave(fields);
+  }
+
+  async function handleCopy(event) {
+    if (!titleRef.current.reportValidity()) return;
+    const fields = readTaskForm(event.currentTarget.form);
+    setCopyFeedback(await copyTaskContext(fields));
   }
 
   return (
@@ -85,7 +98,7 @@ export default function TaskDialog({ task, now, stages, team, onClose, onSave, o
         </button>
       </header>
 
-      <form hidden={confirmingDelete} onSubmit={handleSubmit}>
+      <form hidden={confirmingDelete} onSubmit={handleSubmit} onChange={() => setCopyFeedback(null)}>
         <div className="grid gap-4 p-5 sm:px-6">
           <label className="grid gap-1.5 text-sm font-semibold">
             Title
@@ -122,17 +135,25 @@ export default function TaskDialog({ task, now, stages, team, onClose, onSave, o
             </p>
           )}
           <section aria-labelledby="task-context-label" className="grid min-w-0 gap-3 border-t-2 border-text-primary pt-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label id="task-context-label" htmlFor="task-context" className="font-heading text-2xl font-bold uppercase leading-none">
                 Context
               </label>
-              <p className="font-mono text-xs text-text-muted">
+              <CopyContextButton onClick={handleCopy} />
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-text-muted">
+              <div>
+                <p id="context-format">Markdown briefing for the next AI session.</p>
+                <p role="status" className="font-semibold">
+                  {copyFeedback && <span className={copyFeedback.success ? 'text-type-feature' : 'text-red-800'}>{copyFeedback.message}</span>}
+                </p>
+              </div>
+              <p className="font-mono">
                 {task?.contextUpdatedAt ? (
                   <>Last edited <time dateTime={task.contextUpdatedAt} title={new Date(task.contextUpdatedAt).toLocaleString()}>{formatContextAge(task.contextUpdatedAt, now)}</time></>
                 ) : 'No edits yet'}
               </p>
             </div>
-            <p id="context-format" className="text-xs text-text-muted">Markdown briefing for the next AI session.</p>
             <textarea
               id="task-context"
               name="context"
