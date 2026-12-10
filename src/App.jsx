@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { Check, CircleAlert } from 'lucide-react';
+import { CollisionPriority } from '@dnd-kit/abstract';
+import { DragDropProvider, useDroppable } from '@dnd-kit/react';
+import { isSortable, useSortable } from '@dnd-kit/react/sortable';
+import { Check, CircleAlert, GripVertical } from 'lucide-react';
 import { CopyContextButton, copyTaskContext } from './CopyContext.jsx';
 import DeliverableBoard, { DEFAULT_ANCHORS } from './DeliverableBoard.jsx';
 import DisclosureMenu from './DisclosureMenu.jsx';
@@ -7,6 +10,7 @@ import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 import { DEMO_ATTEMPTS, DEMO_TASKS } from './demoData.js';
 import { getDueState } from './dueStatus.js';
+import { moveTask } from './taskOrder.js';
 
 /**
  * Prompt Relay — Vibecoding Project Tracker.
@@ -88,16 +92,32 @@ export function useLocalStorage(key, initialValue) {
   return [value, setValue];
 }
 
-function TaskCard({ task, now, onEdit, onHandoff, onCopy }) {
+function TaskCard({ task, index, now, onEdit, onHandoff, onCopy }) {
+  const { ref, handleRef, isDragging, isDropTarget } = useSortable({
+    id: task.id,
+    index,
+    group: task.status,
+    type: 'task',
+    accept: 'task',
+  });
   const initials = task.assignee.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
   const avatarColor = task.assignee === TEAM[0] ? 'bg-brand-accent' : 'bg-brand-primary text-white';
   const due = DUE_APPEARANCE[getDueState(task, now)];
 
   return (
-    <article className={`group/card relative flex min-h-[11rem] flex-col border-2 border-text-primary shadow-[4px_4px_0] shadow-text-primary hover:border-interaction-line hover:shadow-[8px_8px_0] hover:shadow-interaction-line focus-within:border-interaction-line focus-within:shadow-[8px_8px_0] focus-within:shadow-interaction-line ${due?.surface ?? 'bg-surface-card'}`}>
+    <article ref={ref} data-dragging={isDragging || undefined} className={`group/card relative flex min-h-[11rem] flex-col border-2 border-text-primary shadow-[4px_4px_0] shadow-text-primary hover:border-interaction-line hover:shadow-[8px_8px_0] hover:shadow-interaction-line focus-within:border-interaction-line focus-within:shadow-[8px_8px_0] focus-within:shadow-interaction-line data-[dragging=true]:border-interaction-line data-[dragging=true]:shadow-[8px_8px_0] data-[dragging=true]:shadow-interaction-line ${due?.surface ?? 'bg-surface-card'} ${isDropTarget && !isDragging ? 'outline outline-2 outline-offset-2 outline-interaction-line' : ''}`}>
       <div className={`h-1.5 bg-current ${TASK_TYPES[task.type].color}`} aria-hidden="true" />
       <div className="flex-1 space-y-2 px-4 pb-4 pt-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <button
+            ref={handleRef}
+            type="button"
+            aria-label={`Move ${task.title}`}
+            title="Drag to move"
+            className="relative z-10 inline-flex size-7 shrink-0 cursor-grab touch-none items-center justify-center border border-interaction-line bg-surface-card text-interaction-ink hover:bg-brand-accent active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-interaction-line"
+          >
+            <GripVertical aria-hidden="true" className="size-4" strokeWidth={2.25} />
+          </button>
           {due && <span className={`font-mono text-[11px] font-semibold uppercase ${due.ink}`}>{due.label}</span>}
           <span className="ml-auto inline-flex border border-text-primary/25 bg-surface-card px-1.5 py-0.5">
             <TaskTypeLabel type={task.type} />
@@ -146,9 +166,15 @@ function TaskCard({ task, now, onEdit, onHandoff, onCopy }) {
 
 function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
   const headingId = `stage-${stage.id}`;
+  const { ref, isDropTarget } = useDroppable({
+    id: stage.id,
+    type: 'column',
+    accept: 'task',
+    collisionPriority: CollisionPriority.Low,
+  });
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0 border-2 border-text-primary bg-surface-page shadow-[4px_4px_0] shadow-text-primary">
+    <section ref={ref} aria-labelledby={headingId} className={`min-w-0 border-2 border-text-primary bg-surface-page shadow-[4px_4px_0] shadow-text-primary ${isDropTarget ? 'ring-2 ring-interaction-line ring-offset-2 ring-offset-surface-page' : ''}`}>
       <div className={`flex items-center justify-between gap-2 border-b-2 border-text-primary px-3 py-3 xl:px-4 ${STAGE_HEADER_COLORS[stage.id]}`}>
         <h3 id={headingId} className="font-heading text-2xl font-bold uppercase leading-none xl:text-[28px]">{stage.label}</h3>
         <span
@@ -158,12 +184,12 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
         </span>
       </div>
       <div className="grid content-start gap-4 bg-[radial-gradient(#19181724_1px,transparent_1px)] bg-[size:12px_12px] p-3 pr-4 lg:min-h-[18rem] xl:p-4 xl:pr-5">
-        {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} onCopy={onCopy} />
+        {tasks.map((task, index) => (
+          <TaskCard key={task.id} task={task} index={index} now={now} onEdit={onEdit} onHandoff={onHandoff} onCopy={onCopy} />
         ))}
         {tasks.length === 0 && (
           <p className="border-2 border-dashed border-text-muted bg-surface-card px-4 py-7 text-center text-sm text-text-muted">
-            No tasks here yet.
+            {isDropTarget ? 'Drop task here.' : 'No tasks here yet.'}
           </p>
         )}
       </div>
@@ -235,6 +261,18 @@ export default function App() {
     setNotice({ title: task.title, message: `Assigned to ${assignee}.`, success: true });
   }
 
+  function finishTaskDrag(event) {
+    const { source, target } = event.operation;
+    if (event.canceled || !target || !isSortable(source) || source.id === target.id) return;
+
+    const taskTarget = isSortable(target);
+    const status = taskTarget ? target.group : target.id;
+    const index = taskTarget ? target.index : Infinity;
+
+    const id = source.id;
+    setTasks((current) => moveTask(current, id, status, index));
+  }
+
   async function copyBoardContext(task) {
     const result = await copyTaskContext(task);
     setNotice({ title: task.title, ...result });
@@ -301,19 +339,22 @@ export default function App() {
             + New task
           </button>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {STAGES.map((stage) => (
-            <BoardColumn
-              key={stage.id}
-              stage={stage}
-              tasks={tasks.filter((task) => task.status === stage.id)}
-              now={now}
-              onEdit={(task) => setEditor({ task })}
-              onHandoff={handOffTask}
-              onCopy={copyBoardContext}
-            />
-          ))}
-        </div>
+        {/* React owns card placement. Commit the new order only on drop. */}
+        <DragDropProvider onDragOver={(event) => event.preventDefault()} onDragEnd={finishTaskDrag}>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {STAGES.map((stage) => (
+              <BoardColumn
+                key={stage.id}
+                stage={stage}
+                tasks={tasks.filter((task) => task.status === stage.id)}
+                now={now}
+                onEdit={(task) => setEditor({ task })}
+                onHandoff={handOffTask}
+                onCopy={copyBoardContext}
+              />
+            ))}
+          </div>
+        </DragDropProvider>
       </main>
       <div role="status" aria-atomic="true" className="pointer-events-none fixed inset-x-5 bottom-5 z-20 sm:left-auto sm:right-6">
         {notice && (

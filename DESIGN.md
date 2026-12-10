@@ -81,7 +81,7 @@ Treat the due date as the end of that day in the browser's time zone. Use the ba
 - Use a cobalt fill, white text, and a 3 px offset ink shadow for the primary button. Give secondary actions an ink outline and a warm paper fill.
 - Use a centered, warm white modal with a 2 px ink outline and stack labeled fields from task details to context.
 - Highlight the task title in ice blue on hover, with navy text and a hard slate-blue card shadow. Expand the Status, Assignee, and Hand off menus in place, with ice blue for the active selection.
-- Use a dashed outline and a short message for empty columns. Move tasks with the status dropdown in the task modal.
+- Use a dashed outline and a short message for empty columns. Give each card a grip to reorder or move it across columns, and offer the status menu in the task modal.
 
 ## 5. Voice / microcopy
 
