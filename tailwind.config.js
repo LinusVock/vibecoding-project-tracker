@@ -4,9 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Tweak in M6 (tag-style) and M8 (due-tint)
-        feature: '#10B981', // emerald
-        bug: '#DC2626',     // crimson
+        brand: {
+          primary: '#2445D8',
+          accent: '#F3D451',
+        },
+        surface: {
+          page: '#F7F1E8',
+          card: '#FFFCF6',
+        },
+        text: {
+          primary: '#191817',
+          muted: '#625B53',
+        },
+        type: {
+          feature: '#146B59',
+          bug: '#963D70',
+        },
+        due: {
+          safe: '#D8E9D1',
+          warning: '#F9E4A4',
+          overdue: '#F4CEC8',
+          neutral: '#E8E3DB',
+        },
       },
     },
   },
