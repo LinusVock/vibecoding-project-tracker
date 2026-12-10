@@ -42,9 +42,8 @@ export const STAGES = [
   { id: 'done',        label: 'Done' },
 ];
 
-// Replace these placeholders with your name and your AI teammates from PRD §8 before M4.
-// They become the only valid values for `Task.assignee`.
-export const TEAM = ['Your name', 'AI teammate 1', 'AI teammate 2'];
+// Matches the project owner and AI teammate listed in PRD §8.
+export const TEAM = ['Linus', 'Codex'];
 
 /**
  * A tiny localStorage hook — survives reloads, no library needed.
