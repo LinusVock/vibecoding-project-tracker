@@ -141,7 +141,7 @@ Keep the Context field of each real task up to date as you work. By the end of t
 
 - **Tracker name:** Prompt Relay
 - **Tagline:** Keep your tasks and AI context together so you can pick up where you left off.
-- **Tracker URL:** Pending Vercel deployment.
+- **Tracker URL:** [Prompt Relay on Vercel](https://vibecoding-project-tracker-hazel.vercel.app)
 
 ## 12. Out of scope (do not build)
 

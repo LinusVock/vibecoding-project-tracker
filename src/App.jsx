@@ -5,6 +5,7 @@ import DeliverableBoard, { DEFAULT_ANCHORS } from './DeliverableBoard.jsx';
 import DisclosureMenu from './DisclosureMenu.jsx';
 import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
+import { DEMO_ATTEMPTS, DEMO_TASKS } from './demoData.js';
 import { getDueState } from './dueStatus.js';
 
 /**
@@ -53,50 +54,6 @@ const DUE_APPEARANCE = {
 
 // Matches the project owner and AI teammate listed in PRD §8.
 export const TEAM = ['Linus', 'Codex'];
-
-/** @type {Task[]} */
-const SAMPLE_TASKS = [
-  {
-    id: 'usability-feedback',
-    title: 'Summarize usability feedback',
-    description: 'Turn observations from the first test into a short list of fixes.',
-    type: 'feature',
-    status: 'todo',
-    assignee: 'Linus',
-    dueDate: '2026-12-16',
-    createdDate: '2026-12-10',
-  },
-  {
-    id: 'onboarding-flow',
-    title: 'Build the onboarding flow',
-    description: 'Guide first-time users from the welcome screen to their first project.',
-    type: 'feature',
-    status: 'in-progress',
-    assignee: 'Codex',
-    dueDate: '2026-12-14',
-    createdDate: '2026-12-10',
-  },
-  {
-    id: 'navigation-bug',
-    title: 'Check the mobile menu fix',
-    description: 'Verify the menu opens again after following a link and returning to the page.',
-    type: 'bug',
-    status: 'review',
-    assignee: 'Linus',
-    dueDate: '2026-12-11',
-    createdDate: '2026-12-10',
-  },
-  {
-    id: 'project-brief',
-    title: 'Draft the project brief',
-    description: 'Write down the target audience, the problem, and what the first demo should show.',
-    type: 'feature',
-    status: 'done',
-    assignee: 'Linus',
-    dueDate: '2026-12-10',
-    createdDate: '2026-12-10',
-  },
-];
 
 const shortDate = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -215,9 +172,9 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
 }
 
 export default function App() {
-  const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
+  const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', DEMO_TASKS);
   const [anchors, setAnchors] = useLocalStorage('vibetracker.anchors', DEFAULT_ANCHORS);
-  const [attemptsByTask, setAttemptsByTask] = useLocalStorage('vibetracker.attempts', {});
+  const [attemptsByTask, setAttemptsByTask] = useLocalStorage('vibetracker.attempts', DEMO_ATTEMPTS);
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useState(null);
   const [now, setNow] = useState(Date.now);
