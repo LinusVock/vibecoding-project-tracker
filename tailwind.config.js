@@ -11,7 +11,7 @@ export default {
       colors: {
         brand: {
           primary: '#2445D8',
-          accent: '#F3D451',
+          accent: '#C7DDF5',
         },
         surface: {
           page: '#F7F1E8',
