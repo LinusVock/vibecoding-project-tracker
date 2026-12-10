@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Check, CircleAlert } from 'lucide-react';
 import { CopyContextButton, copyTaskContext } from './CopyContext.jsx';
+import DeliverableBoard, { DEFAULT_ANCHORS } from './DeliverableBoard.jsx';
 import DisclosureMenu from './DisclosureMenu.jsx';
 import TaskDialog from './TaskDialog.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
@@ -10,7 +11,6 @@ import { getDueState } from './dueStatus.js';
  * Prompt Relay — Vibecoding Project Tracker.
  *
  * Upcoming build milestones:
- *   - M11 project-deliverables : the Anchor Board above the Kanban.
  *   - M12 secret-sauce  : the one open-ended thing that makes your tracker yours.
  */
 
@@ -217,6 +217,7 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
 
 export default function App() {
   const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
+  const [anchors, setAnchors] = useLocalStorage('vibetracker.anchors', DEFAULT_ANCHORS);
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useState(null);
   const [now, setNow] = useState(Date.now);
@@ -276,6 +277,10 @@ export default function App() {
     setNotice({ title: task.title, ...result });
   }
 
+  function saveDeliverableLink(id, url) {
+    setAnchors((current) => current.map((anchor) => anchor.id === id ? { ...anchor, url } : anchor));
+  }
+
   return (
     <div className="min-h-screen bg-surface-page px-5 pb-12 pt-6 font-sans text-text-primary sm:px-8 sm:pt-8 lg:px-12">
       <header className="mx-auto grid max-w-[84rem] border-[3px] border-text-primary shadow-[6px_6px_0] shadow-text-primary sm:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
@@ -303,8 +308,8 @@ export default function App() {
         </div>
       </header>
 
-      <main aria-labelledby="board-heading" className="mx-auto max-w-[84rem] pt-9 sm:pt-11">
-        {/* TODO M11: Render the deliverable anchors above the task board. */}
+      <main className="mx-auto max-w-[84rem] pt-9 sm:pt-11">
+        <DeliverableBoard anchors={anchors} onUrlChange={saveDeliverableLink} />
         <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
           <h2 id="board-heading" className="font-heading text-4xl font-bold uppercase leading-none">Task board</h2>
           <div aria-hidden="true" className="h-0.5 min-w-3 flex-1 bg-text-primary" />
