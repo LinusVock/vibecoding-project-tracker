@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AttemptHistory from './AttemptHistory.jsx';
-import { CopyContextButton, copyTaskContext } from './CopyContext.jsx';
+import { contextTemplate, CopyContextButton, copyContextPrompt, copyTaskContext } from './CopyContext.jsx';
 import { TaskSelect } from './DisclosureMenu.jsx';
 import { TASK_TYPES, TaskTypeLabel } from './TaskType.jsx';
 
@@ -12,7 +12,6 @@ const contextToolOptions = [
   { value: '', label: 'None selected' },
   ...['Claude', 'ChatGPT', 'Cursor', 'Lovable', 'Replit', 'Other'].map((tool) => ({ value: tool, label: tool })),
 ];
-const contextTemplate = '## Background\n\n## Constraints\n\n## Tried so far\n\n## Pick up';
 const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' });
 
 function formatContextAge(timestamp, now) {
@@ -87,6 +86,11 @@ export default function TaskDialog({ task, now, attempts, stages, team, onClose,
     if (!titleRef.current.reportValidity()) return;
     const fields = readTaskForm(event.currentTarget.form);
     setCopyFeedback(await copyTaskContext(fields));
+  }
+
+  async function handleCopyPrompt(event) {
+    const fields = readTaskForm(event.currentTarget.form);
+    setCopyFeedback(await copyContextPrompt(fields));
   }
 
   return (
@@ -168,11 +172,14 @@ export default function TaskDialog({ task, now, attempts, stages, team, onClose,
               <label id="task-context-label" htmlFor="task-context" className="font-heading text-2xl font-bold uppercase leading-none">
                 Context
               </label>
-              <CopyContextButton onClick={handleCopy} />
+              <div className="flex flex-wrap gap-2">
+                <CopyContextButton label="Copy Prompt" onClick={handleCopyPrompt} />
+                <CopyContextButton onClick={handleCopy} />
+              </div>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-text-muted">
               <div>
-                <p id="context-format">Markdown briefing for the next AI session.</p>
+                <p id="context-format">Paste the prompt into your current AI chat, then paste its Markdown reply here.</p>
                 <p role="status" className="font-semibold">
                   {copyFeedback && <span className={copyFeedback.success ? 'text-type-feature' : 'text-red-800'}>{copyFeedback.message}</span>}
                 </p>

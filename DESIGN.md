@@ -93,6 +93,7 @@ Use short action labels and plain confirmations.
 |---|---|
 | Main action | + New task |
 | Empty column | No tasks here yet. |
+| Toast after "Copy Prompt" | Prompt copied. |
 | Toast after "Copy Context" | Context copied. |
 | Delete confirmation | Delete this task? This is permanent. |
 | Handoff toast | Assigned to {name}. |
