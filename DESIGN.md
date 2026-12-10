@@ -26,7 +26,7 @@ The palette is defined in `tailwind.config.js`. Use Tailwind utilities such as `
 | Token | Hex | Where it shows up |
 |---|---|---|
 | `brand-primary` | `#2445D8` | Cobalt for the main action, links, and focus rings |
-| `brand-accent` | `#C7DDF5` | Ice blue for the logo tile, modal header, and In Progress header |
+| `brand-accent` | `#C7DDF5` | Ice blue for the logo tile, progress card, modal header, and In Progress header |
 | `surface-page` | `#F7F1E8` | Cream page background |
 | `surface-card` | `#FFFCF6` | Warm white for cards and forms |
 | `text-primary` | `#191817` | Dark ink for headings, body text, and strong borders |
@@ -99,7 +99,7 @@ Use short action labels and plain confirmations.
 
 ## 6. Logo / wordmark
 
-Set **Prompt Relay** in navy Barlow Condensed next to two offset message bubbles on a square ice-blue tile. Keep the header warm white with a compact slate-blue completion gauge.
+Set **Prompt Relay** in navy Barlow Condensed next to two offset message bubbles on a square ice-blue tile. Place the warm-white wordmark card beside a separate ice-blue completion card.
 
 ## 7. Out of scope (this hackathon)
 

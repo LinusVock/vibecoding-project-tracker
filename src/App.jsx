@@ -300,8 +300,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-surface-page px-5 pb-12 pt-6 font-sans text-text-primary sm:px-8 sm:pt-8 lg:px-12">
-      <header className="mx-auto grid max-w-[84rem] items-center gap-4 border-2 border-text-primary bg-surface-card px-4 py-4 shadow-[3px_3px_0] shadow-text-primary sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6 sm:px-6 sm:py-5">
-        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+      <header className="mx-auto grid max-w-[84rem] gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(11rem,0.38fr)] sm:gap-5">
+        <div className="flex min-w-0 items-center gap-4 border-2 border-text-primary bg-surface-card px-4 py-4 shadow-[3px_3px_0] shadow-text-primary sm:gap-5 sm:px-6 sm:py-5">
           <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center border-2 border-interaction-ink bg-brand-accent shadow-[2px_2px_0] shadow-interaction-ink sm:size-16">
             <span className="relative block h-9 w-10">
               <span className="absolute left-0 top-0 h-5 w-7 border-2 border-interaction-ink bg-surface-card after:absolute after:-bottom-1 after:left-1 after:size-1.5 after:rotate-45 after:border-b-2 after:border-r-2 after:border-interaction-ink after:bg-surface-card">
@@ -319,14 +319,14 @@ export default function App() {
             </p>
           </div>
         </div>
-        <div className="min-w-0 border-t border-text-primary/25 pt-3 sm:w-44 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-52">
+        <div className="flex min-w-0 flex-col justify-center border-2 border-text-primary bg-brand-accent px-4 py-3 text-interaction-ink shadow-[3px_3px_0] shadow-text-primary sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-xs font-semibold text-text-muted">Tasks complete</p>
-            <p className="font-mono text-sm font-semibold tabular-nums text-interaction-ink">{completedTasks} / {tasks.length}</p>
+            <p className="text-sm font-semibold">Tasks complete</p>
+            <p className="font-heading text-3xl font-bold leading-none tabular-nums">{completedTasks} / {tasks.length}</p>
           </div>
           <progress
             aria-label="Task completion"
-            className="mt-2 block h-2 w-full appearance-none border border-interaction-line/70 bg-surface-page [&::-moz-progress-bar]:bg-interaction-line [&::-webkit-progress-bar]:bg-surface-page [&::-webkit-progress-value]:bg-interaction-line"
+            className="mt-2.5 block h-2 w-full appearance-none border border-interaction-line bg-surface-card [&::-moz-progress-bar]:bg-interaction-ink [&::-webkit-progress-bar]:bg-surface-card [&::-webkit-progress-value]:bg-interaction-ink"
             value={completedTasks}
             max={tasks.length || 1}
           />
